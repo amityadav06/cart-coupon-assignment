@@ -2,7 +2,9 @@
 from fastapi import APIRouter
 
 from app.api.deps import ConnDep, SettingsDep
-from app.schemas import Coupon, CouponProgress, Report, error_responses
+from app.schemas.coupon import Coupon, CouponProgress
+from app.schemas.error import error_responses
+from app.schemas.report import Report
 from app.services import admin
 
 router = APIRouter(prefix="/admin", tags=["admin"])

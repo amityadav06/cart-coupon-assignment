@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
 from app.api.deps import ConnDep
-from app.schemas import Order, error_responses
+from app.schemas.error import error_responses
+from app.schemas.order import Order
 from app.services.checkout import get_order
 
 router = APIRouter(prefix="/orders", tags=["orders"])

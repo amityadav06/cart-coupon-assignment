@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 
 from app.core.errors import DomainError, ErrorCode
 from app.core.log import REQUEST_ID_HEADER, get_request_id
-from app.schemas import ErrorDetail, ErrorResponse
+from app.schemas.error import ErrorDetail, ErrorResponse
 
 logger = logging.getLogger(__name__)
 

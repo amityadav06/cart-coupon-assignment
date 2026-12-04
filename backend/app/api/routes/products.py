@@ -1,8 +1,9 @@
 from fastapi import APIRouter
 
-from app import crud
 from app.api.deps import ConnDep
-from app.schemas import Product, error_responses
+from app.repositories import product as product_repo
+from app.schemas.error import error_responses
+from app.schemas.product import Product
 from app.services import carts
 
 router = APIRouter(prefix="/products", tags=["products"])
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 @router.get("")
 def list_products(conn: ConnDep) -> list[Product]:
-    return crud.list_products(conn)
+    return product_repo.list_products(conn)
 
 
 @router.get("/{product_id}", responses=error_responses(404))

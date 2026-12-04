@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from app.core.config import Settings
-from app.core.db import connect
+from app.db.database import connect
 from app.payments import PaymentGateway
 
 

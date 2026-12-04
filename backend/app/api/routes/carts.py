@@ -4,14 +4,9 @@ from fastapi import APIRouter, Body, Header, Response
 
 from app.api.deps import ConnDep, GatewayDep, SettingsDep
 from app.core.errors import DomainError, ErrorCode
-from app.schemas import (
-    AddItemRequest,
-    Cart,
-    CheckoutRequest,
-    Order,
-    UpdateItemRequest,
-    error_responses,
-)
+from app.schemas.cart import AddItemRequest, Cart, UpdateItemRequest
+from app.schemas.error import error_responses
+from app.schemas.order import CheckoutRequest, Order
 from app.services import carts
 from app.services.checkout import checkout
 

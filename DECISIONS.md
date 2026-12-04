@@ -11,10 +11,10 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 | # | Invariant | Enforced by | Tested by |
 |---|---|---|---|
-| I1 | Stock never below zero | `crud.decrement_stock`: `UPDATE ... WHERE stock_quantity >= ?`; `CHECK (stock_quantity >= 0)` | `test_oversell_concurrent`, `test_shortage_on_any_line_changes_nothing`, `test_product_constraints` |
-| I2 | A cart produces at most one order | status check in checkout; `crud.close_cart` (`WHERE status = 'OPEN'`); `orders.cart_id UNIQUE` | `test_cart_checked_out_once`, `test_cart_errors`, `test_order_constraints`, `test_cart_edit_racing_checkout_...` |
+| I1 | Stock never below zero | `repositories/product.decrement_stock`: `UPDATE ... WHERE stock_quantity >= ?`; `CHECK (stock_quantity >= 0)` | `test_oversell_concurrent`, `test_shortage_on_any_line_changes_nothing`, `test_product_constraints` |
+| I2 | A cart produces at most one order | status check in checkout; `repositories/cart.close_cart` (`WHERE status = 'OPEN'`); `orders.cart_id UNIQUE` | `test_cart_checked_out_once`, `test_cart_errors`, `test_order_constraints`, `test_cart_edit_racing_checkout_...` |
 | I3 | Same key + same request returns the same order, no second charge/decrement | `idempotency_keys` row written in the order transaction, looked up first | `test_retry_with_same_key_replays`, `test_concurrent_retries_with_same_key`, `test_key_reuse_with_different_request_is_422` |
-| I4 | A coupon is redeemed at most once | `crud.redeem_coupon`: `UPDATE ... WHERE status = 'AVAILABLE'` + rowcount; `orders.coupon_id UNIQUE`; `coupons.redeemed_order_id UNIQUE` | `test_coupon_double_redeem_concurrent`, `test_unknown_and_redeemed_coupons` |
+| I4 | A coupon is redeemed at most once | `repositories/coupon.redeem_coupon`: `UPDATE ... WHERE status = 'AVAILABLE'` + rowcount; `orders.coupon_id UNIQUE`; `coupons.redeemed_order_id UNIQUE` | `test_coupon_double_redeem_concurrent`, `test_unknown_and_redeemed_coupons` |
 | I5 | A failed checkout has no side effects | the whole checkout is one `write_transaction`; any exception rolls back | `test_payment_decline_rolls_back_then_retry_succeeds`, `test_failed_checkout_preserves_coupon_and_stock`, `test_unexpected_error_is_generic_500_and_rolls_back`, `test_expected_total_guard` |
 | I6 | At most one coupon per milestone | generation under the write lock; `coupons.milestone UNIQUE` | `test_concurrent_generate_creates_one_coupon`, `test_coupon_milestone_rules`, `test_one_coupon_per_milestone` |
 | I7 | Total never negative, total = subtotal − discount | `pricing.price` clamps the discount; `CHECK (total_cents = subtotal_cents - discount_cents)` | `test_full_discount_never_negative`, `test_full_discount_coupon_totals_zero_without_charge`, `test_order_constraints` |
@@ -138,8 +138,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 - **Coupon redeemed before the order row is inserted** (with a deferred FK on `redeemed_order_id`),
   so a redemption race is decided by the conditional UPDATE (clean 409), not by a UNIQUE error (500).
-- **Services return Pydantic schemas;** `crud.py` holds all SQL. Trivial product reads go from route
-  to `crud` directly.
+- **Services return Pydantic schemas;** `repositories/` holds all SQL. Trivial product reads go from
+  route to the product repository directly.
 - **One `DomainError(code, message, **details)`** with the HTTP status derived from the code, rather
   than a class per error.
 
@@ -221,6 +221,10 @@ tests, ruff and mypy before committing. The raw log is `docs/ai-notes.md`. Real 
   FastAPI-template layout (`backend/` + `frontend/`, `core/`, `api/routes/`, one `crud.py`, one
   `schemas.py`), a single `DomainError`, and short comments only where needed. Code went from
   3,379 to 1,889 lines with the same behaviour tested.
+  Later the user asked for the folder-per-layer layout they use elsewhere (`db/`, `models/`,
+  `schemas/`, `repositories/`), so the single files were split into one module per resource in each
+  folder. The rest of that cleanup still applies: the same names in every layer, no docstrings, one
+  `DomainError`.
 - **Bug found by mutation testing:** breaking the service-level coupon check showed that a double
   redeem surfaced as a 500 from `orders.coupon_id UNIQUE`, because the order was inserted before
   the coupon was redeemed. The conditional UPDATE meant to guard I4 never ran. Fixed by redeeming
@@ -237,5 +241,5 @@ tests, ruff and mypy before committing. The raw log is `docs/ai-notes.md`. Real 
    charge and commit.
 2. Admin authentication and rate limiting on checkout.
 3. Idempotency-key TTL and abandoned-cart cleanup.
-4. A Postgres port of `crud.py`, running the same concurrency tests against it.
+4. A Postgres port of `repositories/`, running the same concurrency tests against it.
 5. Property-based tests for pricing (hypothesis) and a load test of concurrent checkouts.

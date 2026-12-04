@@ -1,17 +1,10 @@
-import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from enum import StrEnum
 
 
 class CartStatus(StrEnum):
     OPEN = "OPEN"
     CHECKED_OUT = "CHECKED_OUT"
-
-
-class CouponStatus(StrEnum):
-    AVAILABLE = "AVAILABLE"
-    REDEEMED = "REDEEMED"
 
 
 @dataclass(frozen=True)
@@ -35,17 +28,3 @@ class CartLine:
     @property
     def line_total_cents(self) -> int:
         return self.unit_price_cents * self.quantity
-
-
-@dataclass(frozen=True)
-class IdempotencyRecord:
-    request_hash: str
-    order_id: str
-
-
-def utc_now() -> str:
-    return datetime.now(UTC).isoformat()
-
-
-def new_id() -> str:
-    return str(uuid.uuid4())

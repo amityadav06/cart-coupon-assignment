@@ -124,12 +124,14 @@ curl -s $API/admin/report
 ```
 backend/app/
   main.py          app factory, startup, /health
-  core/            config, db (connection, transactions, seed), errors, logging, schema.sql
+  core/            config, errors, logging
+  db/              connection + transactions (database.py), seed.py, schema.sql
   api/             deps, error handlers, routes/{products,carts,orders,admin}.py
   services/        carts, checkout, admin: business rules and transaction boundaries
-  crud.py          all SQL
-  models.py        enums and internal records
-  schemas.py       request/response models
+  repositories/    all SQL, one module per resource (product, cart, order, coupon, report)
+  models/          enums and internal records (cart, coupon, order)
+  schemas/         request/response models (product, cart, order, coupon, report, error)
+  utils.py         timestamps and ids
   pricing.py       pure money and pricing rules
   payments.py      PaymentGateway protocol + fake gateway
 backend/tests/     unit/ and integration/ (cart, checkout, concurrency, coupons, report, infrastructure)

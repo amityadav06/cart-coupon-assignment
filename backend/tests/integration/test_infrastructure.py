@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.core.db import init_db, write_transaction
+from app.db.database import init_db, write_transaction
 from app.main import create_app
 from tests.utils import RecordingPaymentGateway, cart_with, checkout, count_rows, stock
 

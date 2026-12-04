@@ -7,8 +7,8 @@ from app.api.deps import ConnDep
 from app.api.errors import add_error_handlers
 from app.api.routes import api_router
 from app.core.config import Settings
-from app.core.db import connect, init_db
 from app.core.log import add_request_id_middleware, configure_logging
+from app.db.database import connect, init_db
 from app.payments import FakePaymentGateway, PaymentGateway
 
 

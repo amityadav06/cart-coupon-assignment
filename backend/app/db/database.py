@@ -4,17 +4,9 @@ from contextlib import contextmanager
 from importlib import resources
 from pathlib import Path
 
-MIN_SQLITE_VERSION = (3, 37, 0)  # STRICT tables
+from app.db.seed import SEED_PRODUCTS
 
-# 999 and 5 cents are awkward for percentages; p-3 has very low stock.
-SEED_PRODUCTS = [
-    ("p-1", "Mechanical Keyboard", 7999, 50),
-    ("p-2", "Wireless Mouse", 2499, 100),
-    ("p-3", "Limited Edition Desk Mat", 3499, 3),
-    ("p-4", "USB-C Cable", 999, 200),
-    ("p-5", "Laptop Stand", 4550, 25),
-    ("p-6", "Sticker", 5, 500),
-]
+MIN_SQLITE_VERSION = (3, 37, 0)  # STRICT tables
 
 
 def connect(path: Path, busy_timeout_ms: int = 5000) -> sqlite3.Connection:
@@ -33,7 +25,7 @@ def connect(path: Path, busy_timeout_ms: int = 5000) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection, seed: bool) -> None:
     if sqlite3.sqlite_version_info < MIN_SQLITE_VERSION:
         raise RuntimeError(f"SQLite >= 3.37 required, found {sqlite3.sqlite_version}")
-    conn.executescript(resources.files("app.core").joinpath("schema.sql").read_text())
+    conn.executescript(resources.files("app.db").joinpath("schema.sql").read_text())
     if seed:
         with write_transaction(conn):
             # DO NOTHING so a restart never resets stock or prices
