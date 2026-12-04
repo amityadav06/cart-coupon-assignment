@@ -34,6 +34,19 @@ def touch_cart(conn: sqlite3.Connection, cart_id: str, updated_at: str) -> None:
     conn.execute("UPDATE carts SET updated_at = ? WHERE id = ?", (updated_at, cart_id))
 
 
+def mark_checked_out(conn: sqlite3.Connection, cart_id: str, updated_at: str) -> bool:
+    """Move an OPEN cart to CHECKED_OUT. Returns False if it was not OPEN.
+
+    I2: conditional on status, so a cart can be closed exactly once even if the
+    service-level status check were bypassed.
+    """
+    cursor = conn.execute(
+        "UPDATE carts SET status = ?, updated_at = ? WHERE id = ? AND status = ?",
+        (CartStatus.CHECKED_OUT, updated_at, cart_id, CartStatus.OPEN),
+    )
+    return cursor.rowcount == 1
+
+
 def get_line(conn: sqlite3.Connection, cart_id: str, product_id: str) -> CartLine | None:
     """Load one cart line, or None if the product is not in the cart."""
     row = conn.execute(

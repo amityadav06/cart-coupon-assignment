@@ -8,6 +8,7 @@ from fastapi import Depends, Request
 
 from app.config import Settings
 from app.db.connection import connect
+from app.payments.gateway import PaymentGateway
 
 
 def get_settings(request: Request) -> Settings:
@@ -31,5 +32,12 @@ def get_connection(
         conn.close()
 
 
+def get_payment_gateway(request: Request) -> PaymentGateway:
+    """The gateway the app was created with (tests inject a failing one)."""
+    gateway: PaymentGateway = request.app.state.payment_gateway
+    return gateway
+
+
 ConnectionDep = Annotated[sqlite3.Connection, Depends(get_connection)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+PaymentGatewayDep = Annotated[PaymentGateway, Depends(get_payment_gateway)]

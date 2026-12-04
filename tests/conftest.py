@@ -15,6 +15,7 @@ from app.config import Settings
 from app.db.connection import connect, init_schema
 from app.db.seed import seed_products
 from app.main import create_app
+from tests.fakes import RecordingPaymentGateway
 
 
 @pytest.fixture
@@ -43,7 +44,13 @@ def conn(settings: Settings) -> Iterator[sqlite3.Connection]:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
+def payment_gateway() -> RecordingPaymentGateway:
+    """Approves by default; tests flip `decline`/`crash` and inspect `charges`."""
+    return RecordingPaymentGateway()
+
+
+@pytest.fixture
+def client(settings: Settings, payment_gateway: RecordingPaymentGateway) -> Iterator[TestClient]:
     """HTTP client; entering the context runs app startup (schema + seed)."""
-    with TestClient(create_app(settings)) as test_client:
+    with TestClient(create_app(settings, payment_gateway)) as test_client:
         yield test_client
