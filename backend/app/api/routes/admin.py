@@ -1,0 +1,18 @@
+# Admin endpoints. No auth here; in production these sit behind admin authentication.
+from fastapi import APIRouter
+
+from app.api.deps import ConnDep, SettingsDep
+from app.schemas import Coupon, error_responses
+from app.services import admin
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.post("/coupons/generate", status_code=201, responses=error_responses(409))
+def generate_coupon(conn: ConnDep, settings: SettingsDep) -> Coupon:
+    return admin.generate_coupon(conn, settings)
+
+
+@router.get("/coupons")
+def list_coupons(conn: ConnDep) -> list[Coupon]:
+    return admin.list_coupons(conn)

@@ -81,3 +81,16 @@ def run_concurrently(workers: int, task: Callable[[int], T]) -> list[T]:
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(run, range(workers)))
+
+
+def place_orders(client: TestClient, count: int) -> None:
+    for _ in range(count):
+        cart_id = cart_with(client, {"p-4": 1})
+        assert checkout(client, cart_id, f"order-{cart_id}").status_code == 201
+
+
+def insert_coupon(conn: sqlite3.Connection, code: str, percent: int, milestone: int = 99) -> None:
+    conn.execute(
+        "INSERT INTO coupons VALUES (?, ?, ?, ?, 'AVAILABLE', '2026-01-01', NULL, NULL)",
+        (f"id-{code}", code, milestone, percent),
+    )

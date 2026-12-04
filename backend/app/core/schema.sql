@@ -57,7 +57,8 @@ CREATE TABLE IF NOT EXISTS coupons (
     status            TEXT    NOT NULL CHECK (status IN ('AVAILABLE', 'REDEEMED')),
     created_at        TEXT    NOT NULL,
     redeemed_at       TEXT    NULL,
-    redeemed_order_id TEXT    NULL UNIQUE REFERENCES orders (id),           -- I4
+    -- Deferred FK: checkout redeems the coupon before inserting the order (I4).
+    redeemed_order_id TEXT    NULL UNIQUE REFERENCES orders (id) DEFERRABLE INITIALLY DEFERRED,
     CHECK (
         (status = 'AVAILABLE' AND redeemed_at IS NULL AND redeemed_order_id IS NULL)
         OR (status = 'REDEEMED' AND redeemed_at IS NOT NULL AND redeemed_order_id IS NOT NULL)

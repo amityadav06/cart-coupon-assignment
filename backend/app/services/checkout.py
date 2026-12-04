@@ -7,10 +7,10 @@ from typing import NamedTuple
 from app import crud
 from app.core.db import write_transaction
 from app.core.errors import DomainError, ErrorCode
-from app.models import CartLine, CartStatus, new_id, utc_now
+from app.models import CartLine, CartStatus, CouponStatus, new_id, utc_now
 from app.payments import PaymentGateway
 from app.pricing import Pricing, price
-from app.schemas import CheckoutRequest, Order, OrderItem
+from app.schemas import CheckoutRequest, Coupon, Order, OrderItem
 from app.services.carts import require_cart
 
 logger = logging.getLogger(__name__)
@@ -70,8 +70,10 @@ def _checkout(
             return CheckoutResult(get_order(conn, record.order_id), replayed=True)
 
         lines = _open_cart_lines(conn, cart_id)
+        coupon = _redeemable_coupon(conn, request.coupon_code)
         _take_stock(conn, lines)
-        pricing = price([line.line_total_cents for line in lines])
+        percent = coupon.discount_percent if coupon else None
+        pricing = price([line.line_total_cents for line in lines], percent)
         expected = request.expected_total_cents
         if expected is not None and expected != pricing.total_cents:
             raise DomainError(
@@ -82,7 +84,7 @@ def _checkout(
             )
         order_id = new_id()
         _charge(gateway, order_id, pricing.total_cents, key)
-        order = _save_order(conn, order_id, cart_id, lines, pricing)
+        order = _save_order(conn, order_id, cart_id, lines, pricing, coupon)
         crud.insert_idempotency(conn, key, request_hash, order_id, order.created_at)
     return CheckoutResult(order, replayed=False)
 
@@ -99,6 +101,19 @@ def _open_cart_lines(conn: sqlite3.Connection, cart_id: str) -> list[CartLine]:
     if not lines:
         raise DomainError(ErrorCode.CART_EMPTY, "Cart is empty.", cart_id=cart_id)
     return lines
+
+
+def _redeemable_coupon(conn: sqlite3.Connection, code: str | None) -> Coupon | None:
+    if code is None:
+        return None
+    coupon = crud.get_coupon_by_code(conn, code)
+    if coupon is None:
+        raise DomainError(ErrorCode.COUPON_NOT_FOUND, "Coupon not found.", coupon_code=code)
+    if coupon.status != CouponStatus.AVAILABLE:
+        raise DomainError(
+            ErrorCode.COUPON_ALREADY_REDEEMED, "Coupon already used.", coupon_code=code
+        )
+    return coupon
 
 
 def _take_stock(conn: sqlite3.Connection, lines: list[CartLine]) -> None:
@@ -129,6 +144,7 @@ def _save_order(
     cart_id: str,
     lines: list[CartLine],
     pricing: Pricing,
+    coupon: Coupon | None,
 ) -> Order:
     now = utc_now()
     order = Order(
@@ -148,11 +164,14 @@ def _save_order(
         subtotal_cents=pricing.subtotal_cents,
         discount_cents=pricing.discount_cents,
         total_cents=pricing.total_cents,
-        coupon_code=None,
-        coupon_percent_applied=None,
+        coupon_code=coupon.code if coupon else None,
+        coupon_percent_applied=coupon.discount_percent if coupon else None,
         created_at=now,
     )
-    crud.insert_order(conn, order, coupon_id=None)
+    # I4: redeem first, so the conditional UPDATE (not a UNIQUE error) decides a race.
+    if coupon and not crud.redeem_coupon(conn, coupon.id, order_id, now):
+        raise DomainError(ErrorCode.COUPON_ALREADY_REDEEMED, "Coupon already used.")
+    crud.insert_order(conn, order, coupon.id if coupon else None)
     if not crud.close_cart(conn, cart_id, now):  # I2 backstop
         raise DomainError(ErrorCode.CART_ALREADY_CHECKED_OUT, "Cart already checked out.")
     return order

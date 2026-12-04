@@ -9,6 +9,8 @@ from tests.utils import (
     checkout,
     count_rows,
     error_code,
+    insert_coupon,
+    place_orders,
     run_concurrently,
     set_stock,
     stock,
@@ -55,3 +57,27 @@ def test_cart_checked_out_once(
     }
     assert count_rows(conn, "orders") == 1
     assert len(gateway.charges) == 1
+
+
+def test_coupon_double_redeem_concurrent(client: TestClient, conn: sqlite3.Connection) -> None:
+    insert_coupon(conn, "RACE", 10)  # I4
+    carts = [cart_with(client, {"p-4": 1}) for _ in range(5)]
+
+    responses = run_concurrently(
+        5, lambda i: checkout(client, carts[i], f"key-{i}", {"coupon_code": "RACE"})
+    )
+
+    assert sorted(r.status_code for r in responses) == [201] + [409] * 4
+    assert {error_code(r) for r in responses if r.status_code == 409} == {"COUPON_ALREADY_REDEEMED"}
+    assert stock(conn, "p-4") == 199
+
+
+def test_concurrent_generate_creates_one_coupon(
+    client: TestClient, conn: sqlite3.Connection
+) -> None:
+    place_orders(client, 3)  # I6: exactly one milestone reached
+
+    responses = run_concurrently(5, lambda _: client.post("/admin/coupons/generate"))
+
+    assert sorted(r.status_code for r in responses) == [201] + [409] * 4
+    assert count_rows(conn, "coupons") == 1

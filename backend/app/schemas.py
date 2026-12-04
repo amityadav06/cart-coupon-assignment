@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from app.models import CartStatus
+from app.models import CartStatus, CouponStatus
 
 # Requests: StrictInt rejects "2", 2.5 and booleans; unknown fields are rejected.
 
@@ -18,6 +18,7 @@ class UpdateItemRequest(BaseModel):
 
 class CheckoutRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    coupon_code: str | None = Field(default=None, min_length=1, max_length=64)
     # If set and different from the computed total, checkout fails with PRICE_CHANGED.
     expected_total_cents: StrictInt | None = Field(default=None, ge=0)
 
@@ -70,6 +71,17 @@ class Order(BaseModel):
     coupon_code: str | None
     coupon_percent_applied: int | None
     created_at: str
+
+
+class Coupon(BaseModel):
+    id: str
+    code: str
+    milestone: int
+    discount_percent: int
+    status: CouponStatus
+    created_at: str
+    redeemed_at: str | None
+    redeemed_order_id: str | None
 
 
 class ErrorDetail(BaseModel):
