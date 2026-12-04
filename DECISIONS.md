@@ -66,6 +66,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.2 Idempotency: keys table inside the order transaction
 
+- **Context:** a client that times out does not know whether its checkout succeeded, so it
+  retries. The retry must return the original order without a second charge or stock decrement.
 - **Options:** (a) `idempotency_keys` row written atomically with the order; (b) cache full HTTP
   responses (e.g. in memory or Redis); (c) rely on cart status only.
 - **Choice:** (a), storing a hash of the request and the order id.
@@ -79,6 +81,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.3 Re-price at checkout (with an optional expected-total guard)
 
+- **Context:** a product's price can change between add-to-cart and checkout. Something has to
+  decide which price the customer pays and whether they are told.
 - **Options:** honour the price at add time, or re-price at checkout.
 - **Choice:** re-price at checkout; the cart flags changes; `expected_total_cents` lets a client
   refuse a surprise.
@@ -89,6 +93,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.4 No stock reservation in carts
 
+- **Context:** stock can drop (other buyers, admin changes) after an item is added. We must never
+  oversell, and abandoned carts should not lock up stock.
 - **Options:** reserve on add (with expiry) or check at checkout.
 - **Choice:** soft check on add, authoritative conditional decrement at checkout.
 - **Why:** reservations need expiry jobs and let abandoned carts block real buyers. The invariant
@@ -97,6 +103,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.5 Integer cents, half-up rounding on the whole cart
 
+- **Context:** percentage discounts produce fractions of a cent; floating point gives totals like
+  0.30000000000000004. The total must be exact, deterministic and never negative.
 - **Options:** floats or Decimal; per-line or whole-cart discount; banker's or half-up rounding.
 - **Choice:** integer cents; one half-up rounding of the whole subtotal in `pricing.py`.
 - **Why:** integers are exact and simple to store in SQLite. One rounding point means the total does
@@ -106,6 +114,8 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.6 Coupons: bearer code, no expiry, admin-triggered per milestone
 
+- **Context:** the brief leaves open who receives a coupon, when it is created, whether it expires,
+  and how "one coupon per nth order" holds when generate is called twice at once.
 - **Options:** auto-issue on the Nth order vs admin endpoint; per-customer vs bearer; expiry or not.
 - **Choice:** admin generates for the lowest reached milestone without a coupon; random bearer code
   (`secrets.token_urlsafe`); no expiry.
@@ -117,13 +127,20 @@ each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
 
 ### 3.7 Failed attempts are not cached for idempotency
 
-- **Choice:** only successful checkouts write an idempotency row.
+- **Context:** a checkout can fail for reasons the client can fix (stock, payment, price). Should a
+  retry with the same key repeat the failure or try again?
+- **Options:** (a) store only successful outcomes; (b) store every outcome, failures included, and
+  replay them (Stripe-style); (c) store failures with a short expiry.
+- **Choice:** (a), only successful checkouts write an idempotency row.
 - **Why:** a client that got 409 for stock or 402 for payment should be able to fix the cause and
-  retry with the same key. Caching failures would force a new key and lose retry safety.
+  retry with the same key. Caching failures (b) would force a new key and lose retry safety; (c)
+  adds a timing rule clients cannot see.
 - **Consequences:** a client retrying a failure may get a different outcome; that is intended.
 
 ### 3.8 Fake payment inside the transaction vs authorise/capture saga
 
+- **Context:** the brief needs no real payments, but a failed payment must leave no side effects
+  (stock, coupon and cart unchanged), and the design should show where a real provider would fit.
 - **Options:** call the gateway inside the DB transaction, or authorise outside it and capture after
   commit (saga with compensation).
 - **Choice:** a `PaymentGateway` protocol with a fake that always succeeds, called inside the transaction.
