@@ -50,7 +50,7 @@ pytest -q
 ruff check . && ruff format --check . && mypy
 ```
 
-80 tests, including real concurrency tests (threads released together by a barrier, each
+81 tests, including real concurrency tests (threads released together by a barrier, each
 request on its own connection to a temp-file database).
 
 ## Frontend
@@ -62,7 +62,12 @@ npm run dev                   # http://localhost:5173, proxies /api to localhost
 ```
 
 `npm run build` type-checks and builds. Shop: add products, change quantities, apply a coupon,
-check out. Admin: report, coupon list, generate coupon.
+check out. Admin: report, progress towards the next coupon milestone, generate coupon, copy a
+code or send it straight to the shop with "Use in shop".
+
+To try the coupon flow quickly, start the backend with `COUPON_EVERY_N_ORDERS=1` (or delete
+`backend/data/checkout.db` for a fresh store). A coupon is single-use, so once redeemed it
+stays "Redeemed" and the next one unlocks at the next milestone.
 
 ## API
 
@@ -128,7 +133,12 @@ backend/app/
   pricing.py       pure money and pricing rules
   payments.py      PaymentGateway protocol + fake gateway
 backend/tests/     unit/ and integration/ (cart, checkout, concurrency, coupons, report, infrastructure)
-frontend/src/      api.ts, App.tsx, Shop.tsx, Admin.tsx, styles.css
+frontend/src/
+  api/             fetch client + one function per endpoint
+  components/      Layout, ProductCard, CartPanel, OrderReceipt, CopyButton, ToastProvider
+  hooks/           useCart (cart state + idempotent checkout), useToast
+  pages/           ShopPage, AdminPage (routed with react-router)
+  types/  utils/  styles/
 ```
 
 ## Time spent

@@ -1,23 +1,20 @@
-import { useState } from "react";
-import Admin from "./Admin";
-import Shop from "./Shop";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import ToastProvider from "./components/ToastProvider";
+import AdminPage from "./pages/AdminPage";
+import ShopPage from "./pages/ShopPage";
 
 export default function App() {
-  const [page, setPage] = useState<"shop" | "admin">("shop");
   return (
-    <div className="app">
-      <header>
-        <h1>Store</h1>
-        <nav>
-          <button className={page === "shop" ? "link active" : "link"} onClick={() => setPage("shop")}>
-            Shop
-          </button>
-          <button className={page === "admin" ? "link active" : "link"} onClick={() => setPage("admin")}>
-            Admin
-          </button>
-        </nav>
-      </header>
-      {page === "shop" ? <Shop /> : <Admin />}
-    </div>
+    <ToastProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<ShopPage />} />
+            <Route path="admin" element={<AdminPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }
