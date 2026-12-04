@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import routes_health
+from app.api import routes_carts, routes_health, routes_products
 from app.api.error_handlers import install_error_handlers
 from app.api.middleware import install_request_id_middleware
 from app.config import Settings, load_settings
@@ -37,6 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_request_id_middleware(app)
     install_error_handlers(app)
     app.include_router(routes_health.router)
+    app.include_router(routes_products.router)
+    app.include_router(routes_carts.router)
     return app
 
 

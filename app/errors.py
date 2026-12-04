@@ -194,6 +194,23 @@ class CartEmpty(DomainError):
         super().__init__(f"Cart {cart_id} has no items.", {"cart_id": cart_id})
 
 
+class QuantityOutOfRange(DomainError):
+    """The line quantity is outside 1..MAX_QTY_PER_LINE.
+
+    Uses VALIDATION_ERROR because the limit is runtime configuration, so it is checked in
+    the service rather than in the request schema; to clients it is the same kind of error.
+    """
+
+    code = ErrorCode.VALIDATION_ERROR
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def __init__(self, product_id: str, quantity: int, max_qty_per_line: int) -> None:
+        super().__init__(
+            f"Line quantity must be between 1 and {max_qty_per_line}.",
+            {"product_id": product_id, "quantity": quantity, "max_qty_per_line": max_qty_per_line},
+        )
+
+
 class CouponNotFound(DomainError):
     code = ErrorCode.COUPON_NOT_FOUND
     status = HTTPStatus.UNPROCESSABLE_ENTITY
