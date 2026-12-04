@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 
 from app.api.deps import ConnDep, SettingsDep
-from app.schemas import Coupon, Report, error_responses
+from app.schemas import Coupon, CouponProgress, Report, error_responses
 from app.services import admin
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -11,6 +11,11 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 @router.post("/coupons/generate", status_code=201, responses=error_responses(409))
 def generate_coupon(conn: ConnDep, settings: SettingsDep) -> Coupon:
     return admin.generate_coupon(conn, settings)
+
+
+@router.get("/coupons/progress")
+def coupon_progress(conn: ConnDep, settings: SettingsDep) -> CouponProgress:
+    return admin.coupon_progress(conn, settings)
 
 
 @router.get("/coupons")

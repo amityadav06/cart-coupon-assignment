@@ -129,3 +129,19 @@ def test_redeemed_coupon_order_still_counts_toward_milestones(client: TestClient
     checkout(client, cart_with(client, {"p-4": 1}), "k", {"coupon_code": code})
     place_orders(client, 2)  # 3 + 1 (with coupon) + 2 = 6 orders
     assert _generate(client)[1]["milestone"] == 2
+
+
+def test_coupon_progress_tells_admin_when_a_coupon_can_be_generated(client: TestClient) -> None:
+    def progress() -> tuple[int, int | None, int]:
+        body = client.get("/admin/coupons/progress").json()
+        return (
+            body["successful_orders"],
+            body["claimable_milestone"],
+            body["orders_until_next_milestone"],
+        )
+
+    assert progress() == (0, None, 3)
+    place_orders(client, 4)
+    assert progress() == (4, 1, 2)
+    _generate(client)
+    assert progress() == (4, None, 2)

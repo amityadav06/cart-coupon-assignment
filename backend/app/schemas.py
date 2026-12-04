@@ -84,6 +84,14 @@ class Coupon(BaseModel):
     redeemed_order_id: str | None
 
 
+class CouponProgress(BaseModel):
+    successful_orders: int
+    every_n_orders: int
+    discount_percent: int  # applied to the next generated coupon
+    claimable_milestone: int | None  # a coupon can be generated now for this milestone
+    orders_until_next_milestone: int
+
+
 class ProductSales(BaseModel):
     product_id: str
     product_name: str
