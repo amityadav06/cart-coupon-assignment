@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 
 from app.api.deps import ConnDep, SettingsDep
-from app.schemas import Coupon, error_responses
+from app.schemas import Coupon, Report, error_responses
 from app.services import admin
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -16,3 +16,8 @@ def generate_coupon(conn: ConnDep, settings: SettingsDep) -> Coupon:
 @router.get("/coupons")
 def list_coupons(conn: ConnDep) -> list[Coupon]:
     return admin.list_coupons(conn)
+
+
+@router.get("/report")
+def sales_report(conn: ConnDep) -> Report:
+    return admin.sales_report(conn)

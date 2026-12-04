@@ -4,10 +4,10 @@ import sqlite3
 
 from app import crud
 from app.core.config import Settings
-from app.core.db import write_transaction
+from app.core.db import read_transaction, write_transaction
 from app.core.errors import DomainError, ErrorCode
 from app.models import CouponStatus, new_id, utc_now
-from app.schemas import Coupon
+from app.schemas import Coupon, Report
 
 logger = logging.getLogger(__name__)
 
@@ -44,3 +44,8 @@ def generate_coupon(conn: sqlite3.Connection, settings: Settings) -> Coupon:
 
 def list_coupons(conn: sqlite3.Connection) -> list[Coupon]:
     return crud.list_coupons(conn)
+
+
+def sales_report(conn: sqlite3.Connection) -> Report:
+    with read_transaction(conn):  # one snapshot, so the figures reconcile (I10)
+        return crud.sales_report(conn)
