@@ -7,9 +7,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import routes_health
+from app.api.error_handlers import install_error_handlers
+from app.api.middleware import install_request_id_middleware
 from app.config import Settings, load_settings
 from app.db.connection import connect, init_schema
 from app.db.seed import seed_products
+from app.observability import configure_logging
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +20,7 @@ logger = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI app. Tests pass their own Settings (e.g. a temp database)."""
     resolved_settings = settings or load_settings()
-    _configure_logging(resolved_settings.log_level)
+    configure_logging(resolved_settings.log_level)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -31,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = resolved_settings
+    install_request_id_middleware(app)
+    install_error_handlers(app)
     app.include_router(routes_health.router)
     return app
 
@@ -49,11 +54,4 @@ def _bootstrap_database(settings: Settings) -> None:
         settings.database_path,
         settings.coupon_every_n_orders,
         settings.coupon_discount_percent,
-    )
-
-
-def _configure_logging(level: str) -> None:
-    logging.basicConfig(
-        level=level.upper(),
-        format="%(asctime)s level=%(levelname)s logger=%(name)s %(message)s",
     )
