@@ -7,7 +7,7 @@ and why it is built this way.
 
 Each invariant has an application-level guard (for a clean error) and a database guard
 (so a bug cannot corrupt data). The guards for I1–I6 and the rounding rule were mutation-checked:
-each was deliberately broken and the tests went red (log in `docs/ai-notes.md`).
+each was deliberately broken and the tests went red.
 
 | # | Invariant | Enforced by | Tested by |
 |---|---|---|---|
@@ -228,8 +228,9 @@ migrations (the schema is created with `IF NOT EXISTS`, so existing databases ar
 
 ## 9. AI usage
 
-Built with Claude Code (Claude Opus 5.5) following `CLAUDE.md` phase by phase; every phase ran
-tests, ruff and mypy before committing. The raw log is `docs/ai-notes.md`. Real examples:
+Built with Claude Code (Claude Opus 5.5), working from a written spec (invariants, semantics,
+build phases) phase by phase; every phase ran tests, ruff and mypy before committing. I kept a
+private log of corrections while working; the real examples below come from it:
 
 - **Rejected by me (the user):** after phases 0–4 I rejected the output's style and structure: a
   triple-quoted docstring on nearly every function, very long comments, too many small files (five

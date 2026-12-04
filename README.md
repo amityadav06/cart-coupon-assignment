@@ -153,7 +153,8 @@ frontend/src/
 
 ## Time spent
 
-Approximately _N_ hours (to be filled in by the author).
+About 3.5 hours of implementation by commit timestamps (first commit 18:42, last 22:03), plus
+time before the first commit spent writing the spec and resolving the ambiguities.
 
 ## Not done (and how to finish)
 
