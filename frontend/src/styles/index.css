@@ -131,15 +131,67 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .discount { color: var(--success); }
 .total { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 17px; }
 
-/* receipt */
-.receipt { max-width: 460px; margin: 20px auto; text-align: center; animation: pop-in 0.3s ease; }
-.receipt .lines, .receipt .summary { text-align: left; }
-.receipt .lines { margin: 18px 0 10px; }
-.check {
-  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 12px;
-  border-radius: 50%; background: var(--success-soft); color: var(--success); font-size: 26px; font-weight: 700;
+/* receipt: pay button turns green, then the paper prints up out of its slot */
+.paid { --paper: #faf6ed; --ink: #1c1f14; display: flex; flex-direction: column; align-items: center; padding: 12px 0 40px; }
+.paper-window { position: relative; z-index: 1; width: 320px; margin-bottom: -6px; padding-top: 10px; overflow: hidden; }
+.paper {
+  position: relative; padding: 22px 22px 18px; background: var(--paper); color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.5;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.18)) drop-shadow(0 8px 18px rgb(0 0 0 / 0.08)); /* follows the zigzag */
+  transform: translateY(100%);
+  animation: print 1.8s cubic-bezier(0.3, 0.7, 0.4, 1) 0.9s forwards;
 }
-.receipt-title { margin: 0 0 4px; font-size: 20px; }
+.paper::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px;
+  background:
+    linear-gradient(135deg, transparent 50%, var(--paper) 50%) 0 0 / 12px 10px repeat-x,
+    linear-gradient(225deg, transparent 50%, var(--paper) 50%) 0 0 / 12px 10px repeat-x;
+}
+.paper hr { border: 0; border-top: 1.5px dashed rgb(0 0 0 / 0.25); margin: 12px 0; }
+.paper-brand { text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.25em; }
+.paper-meta { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11px; opacity: 0.7; }
+.paper-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.paper-row small { display: block; font-size: 11px; opacity: 0.6; }
+.paper-total { margin-top: 6px; font-size: 15px; font-weight: 700; }
+.barcode {
+  height: 34px; margin: 4px 12px 8px; opacity: 0.85;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px, var(--ink) 8px 11px, transparent 11px 13px);
+}
+.paper-foot { text-align: center; font-size: 11px; opacity: 0.7; }
+
+.pay-pill {
+  position: relative; z-index: 2; display: grid; place-items: center; width: 360px; height: 58px;
+  border-radius: 999px; color: #fff; font-weight: 600; font-size: 16px;
+  background: #3f3a36; box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+  animation: turn-paid 0.35s ease 0.5s forwards;
+}
+.pay-pill::before { /* printer slot */
+  content: ""; position: absolute; top: 0; left: 50%; width: 0; translate: -50% 0;
+  border-top: 2px dashed rgb(255 255 255 / 0.9);
+  animation: open-slot 0.4s ease 0.3s forwards;
+}
+.pay-label, .paid-label { grid-area: 1 / 1; transition: opacity 0.2s; }
+.pay-label { animation: fade-out 0.2s ease 0.5s forwards; }
+.paid-label { opacity: 0; animation: fade-in 0.3s ease 0.6s forwards; }
+.paid-continue { margin-top: 22px; opacity: 0; animation: fade-in 0.4s ease 2.7s forwards; }
+
+/* the paper advances in short bursts, like a thermal printer */
+@keyframes print {
+  0% { transform: translateY(100%); }
+  20%, 26% { transform: translateY(74%); }
+  44%, 50% { transform: translateY(48%); }
+  68%, 74% { transform: translateY(22%); }
+  100% { transform: translateY(0); }
+}
+@keyframes turn-paid { to { background: var(--success); } }
+@keyframes open-slot { to { width: 78%; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .paper, .pay-pill, .pay-pill::before, .pay-label, .paid-label, .paid-continue {
+    animation-duration: 0.01s; animation-delay: 0s;
+  }
+}
 
 /* admin */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
@@ -185,8 +237,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
-@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(20px); } }
 
 @media (max-width: 860px) {

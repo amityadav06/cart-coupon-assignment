@@ -30,6 +30,7 @@ export type Order = {
   total_cents: number;
   coupon_code: string | null;
   coupon_percent_applied: number | null;
+  created_at: string;
 };
 
 export type Coupon = {
