@@ -81,3 +81,27 @@ def test_concurrent_generate_creates_one_coupon(
 
     assert sorted(r.status_code for r in responses) == [201] + [409] * 4
     assert count_rows(conn, "coupons") == 1
+
+
+def test_cart_edit_racing_checkout_never_leaves_item_outside_order(
+    client: TestClient, conn: sqlite3.Connection
+) -> None:
+    # Either the edit lands first (and is in the order) or it sees CART_NOT_OPEN.
+    for attempt in range(10):
+        cart_id = cart_with(client, {"p-4": 1})
+
+        def act(i: int, cart_id: str = cart_id, attempt: int = attempt) -> int:
+            if i == 0:
+                return checkout(client, cart_id, f"race-{attempt}").status_code
+            body = {"product_id": "p-1", "quantity": 1}
+            return int(client.post(f"/carts/{cart_id}/items", json=body).status_code)
+
+        checkout_status, add_status = run_concurrently(2, act)
+        assert checkout_status == 201
+        assert add_status in (201, 409)
+        ordered = conn.execute(
+            "SELECT oi.product_id FROM order_items oi JOIN orders o ON o.id = oi.order_id "
+            "WHERE o.cart_id = ? ORDER BY oi.product_id",
+            (cart_id,),
+        ).fetchall()
+        assert [row[0] for row in ordered] == (["p-1", "p-4"] if add_status == 201 else ["p-4"])

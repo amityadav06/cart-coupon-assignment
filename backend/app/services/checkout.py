@@ -48,6 +48,8 @@ def checkout(
         order.order_number,
         order.total_cents,
     )
+    if order.coupon_code and not result.replayed:  # log ids only, the code is a bearer secret
+        logger.info("coupon_redeemed order_id=%s", order.id)
     return result
 
 
